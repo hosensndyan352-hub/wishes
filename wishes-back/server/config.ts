@@ -28,6 +28,3 @@ export const config = {
   },
 };
 
-if (isProduction && !config.smtp.host) {
-  throw new Error('SMTP_HOST is required in production to send verification codes.');
-}
