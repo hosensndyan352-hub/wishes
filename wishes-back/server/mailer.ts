@@ -11,14 +11,22 @@ const transport = config.smtp.host
   : null;
 
 export async function sendVerificationCode(to: string, code: string): Promise<void> {
-  if (!transport) {
-    console.log(`[DEV] Verification code for ${to}: ${code}`);
+  const subject = 'كود التحقق — wishes';
+  const text = `كود التحقق الخاص بك: ${code}\nصالح لمدة 10 دقائق.`;
+  const url = process.env.MAIL_WEBHOOK_URL?.trim();
+
+  if (url) {
+    const response = await fetch(url, {
+      method: 'POST',
+      body: JSON.stringify({ secret: process.env.MAIL_SECRET, to, subject, text }),
+      signal: AbortSignal.timeout(20_000),
+    });
+    if ((await response.text()).trim() !== 'ok') throw new Error('Mail script rejected the request');
     return;
   }
-  await transport.sendMail({
-    from: config.smtp.from,
-    to,
-    subject: 'كود التحقق — wishes',
-    text: `كود التحقق الخاص بك: ${code}\nصالح لمدة 10 دقائق. إذا لم تطلبه فتجاهل هذه الرسالة.`,
-  });
+  if (transport) {
+    await transport.sendMail({ from: config.smtp.from, to, subject, text });
+    return;
+  }
+  console.log(`[DEV] Verification code for ${to}: ${code}`);
 }
